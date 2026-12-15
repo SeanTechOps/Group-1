@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="suroyx-bg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="55%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+    <filter id="suroyx-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#0b2545" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- Rounded Blue Squircle -->
+  <rect x="10" y="10" width="108" height="108" rx="28" fill="url(#suroyx-bg)" filter="url(#suroyx-shadow)"/>
+
+  <!-- Subtle inner highlight ring -->
+  <rect x="14" y="14" width="100" height="100" rx="25" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+
+  <!-- Compass Face -->
+  <circle cx="64" cy="66" r="35" fill="#ffffff" stroke="#dbeafe" stroke-width="5"/>
+  <circle cx="64" cy="66" r="30" stroke="#bfdbfe" stroke-width="1.5" stroke-dasharray="3 4"/>
+
+  <!-- Cardinal Ticks -->
+  <line x1="64" y1="34" x2="64" y2="42" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+  <line x1="64" y1="90" x2="64" y2="98" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+  <line x1="32" y1="66" x2="40" y2="66" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+  <line x1="88" y1="66" x2="96" y2="66" stroke="#93c5fd" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- North / South Diamond Needle -->
+  <polygon points="64,40 73,66 64,61 55,66" fill="#ef4444"/>
+  <polygon points="64,92 73,66 64,71 55,66" fill="#1e3a8a"/>
+
+  <!-- Center Pin -->
+  <circle cx="64" cy="66" r="4.5" fill="#ffffff" stroke="#1d4ed8" stroke-width="2"/>
+
+  <!-- Compass Loop Top-Right -->
+  <circle cx="94" cy="34" r="8" fill="none" stroke="#facc15" stroke-width="5"/>
+  <circle cx="94" cy="34" r="8" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5"/>
+</svg>
