@@ -60,7 +60,6 @@ interface AppContextValue {
   ) => Promise<void>;
   toggleHeart: (reviewId: string) => Promise<void>;
   getHeartsForReview: (reviewId: string) => ReviewHeart[];
-  replyToReview: (reviewId: string, reply: string) => Promise<void>;
   addPlace: (data: PlaceInput) => Promise<void>;
   updatePlace: (id: string, data: PlaceInput) => Promise<void>;
   deletePlace: (id: string) => Promise<void>;
@@ -108,15 +107,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(async () => {
-    const [{ data: placeRows }, { data: reviewRows }, { data: heartRows }] =
-      await Promise.all([
-        supabase.from("places").select("*").order("name"),
-        supabase
-          .from("reviews")
-          .select("*")
-          .order("created_at", { ascending: false }),
-        supabase.from("review_hearts").select("*"),
-      ]);
+    const [
+      { data: placeRows },
+      { data: reviewRows },
+      { data: heartRows },
+      { data: profileRows },
+    ] = await Promise.all([
+      supabase.from("places").select("*").order("name"),
+      supabase
+        .from("reviews")
+        .select("*")
+        .order("created_at", { ascending: false }),
+      supabase.from("review_hearts").select("*"),
+      supabase.from("profiles").select("id, full_name, avatar_url"),
+    ]);
 
     if (placeRows && placeRows.length > 0) {
       setPlaces(placeRows as Place[]);
@@ -124,7 +128,30 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setPlaces(STATIC_PLACES);
     }
 
-    setReviews((reviewRows as Review[]) ?? []);
+    const profileMap = new Map<
+      string,
+      { full_name?: string | null; avatar_url?: string | null }
+    >();
+    if (profileRows) {
+      for (const p of profileRows as {
+        id: string;
+        full_name?: string | null;
+        avatar_url?: string | null;
+      }[]) {
+        profileMap.set(p.id, p);
+      }
+    }
+
+    const merged: Review[] = ((reviewRows as Review[]) ?? []).map((r) => {
+      const prof = r.user_id ? profileMap.get(r.user_id) : undefined;
+      return {
+        ...r,
+        author: (prof?.full_name || "").trim() || r.author,
+        avatar_url: (prof?.avatar_url || "").trim() || r.avatar_url,
+      };
+    });
+
+    setReviews(merged);
     setReviewHearts((heartRows as ReviewHeart[]) ?? []);
 
     const { data: sessionData } = await supabase.auth.getSession();
@@ -305,22 +332,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [user, reviewHearts, showToast]
   );
 
-  const replyToReview = useCallback(
-    async (reviewId: string, reply: string) => {
-      const { error } = await supabase
-        .from("reviews")
-        .update({ admin_reply: reply.trim() || null })
-        .eq("id", reviewId);
-      if (error) {
-        showToast(`Reply failed: ${error.message}`);
-        return;
-      }
-      showToast(reply.trim() ? "Admin reply saved ✓" : "Admin reply cleared");
-      await refresh();
-    },
-    [showToast, refresh]
-  );
-
   const addPlace = useCallback(
     async (data: PlaceInput) => {
       const id = slugify(data.name) || `place-${Date.now()}`;
@@ -398,7 +409,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addReview,
       toggleHeart,
       getHeartsForReview,
-      replyToReview,
       addPlace,
       updatePlace,
       deletePlace,
@@ -419,7 +429,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       addReview,
       toggleHeart,
       getHeartsForReview,
-      replyToReview,
       addPlace,
       updatePlace,
       deletePlace,

@@ -72,7 +72,9 @@ export default function PlaceDetail() {
           }}
         />
         <div className="detail-hero-content">
-          <div style={{ fontSize: "2.4rem", marginBottom: "0.4rem" }}>{place.emoji}</div>
+          <div style={{ fontSize: "2.4rem", marginBottom: "0.4rem" }}>
+            {place.emoji}
+          </div>
           <h1>{place.name}</h1>
           <p>
             📍 {place.location} · {place.region} Cebu · {place.category}
@@ -172,23 +174,16 @@ export default function PlaceDetail() {
         ) : (
           <div className="review-list">
             {reviews.map((r) => {
-              const isMe = user
-                ? r.user_id
-                  ? r.user_id === user.id
-                  : r.author === myName ||
-                    r.author === user.email?.split("@")[0]
-                : false;
+              const isMe = user ? r.user_id === user.id : false;
 
               const shownAuthor = isMe ? myName : r.author;
 
               const savedReviewAvatar = (r.avatar_url || "").trim();
 
-              const avatarSrc = isMe
-                ? myAvatar.trim() || savedReviewAvatar || fallbackMyAvatar
-                : savedReviewAvatar ||
-                  `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                    r.author || "Guest"
-                  )}&background=64748b&color=fff&bold=true`;
+              const avatarSrc = savedReviewAvatar ||
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                  r.author || "Guest"
+                )}&background=64748b&color=fff&bold=true`;
 
               const hearts = getHeartsForReview(r.id);
               const heartCount = hearts.length;

@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
 import { useApp } from "../context/AppContext";
 import { supabase } from "../lib/supabaseClient";
 
@@ -59,6 +65,17 @@ export default function Profile() {
 
   const displayAvatar = avatarUrl.trim() || fallbackAvatar;
 
+  async function syncProfileRow(name: string, avatar: string) {
+    const { error } = await supabase.from("profiles").upsert({
+      id: userId,
+      full_name: name,
+      avatar_url: avatar,
+    });
+    if (error) {
+      console.error("profiles upsert:", error.message);
+    }
+  }
+
   async function handleAvatarUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -91,6 +108,8 @@ export default function Profile() {
         return;
       }
 
+      await syncProfileRow(fullName.trim() || "Explorer", base64Url);
+
       const { error: syncError } = await supabase
         .from("reviews")
         .update({ avatar_url: base64Url })
@@ -120,11 +139,12 @@ export default function Profile() {
     setSavingProfile(true);
 
     const cleanName = fullName.trim() || "Explorer";
+    const cleanAvatar = avatarUrl.trim();
 
     const { error } = await supabase.auth.updateUser({
       data: {
         full_name: cleanName,
-        avatar_url: avatarUrl.trim(),
+        avatar_url: cleanAvatar,
       },
     });
 
@@ -134,11 +154,13 @@ export default function Profile() {
       return;
     }
 
+    await syncProfileRow(cleanName, cleanAvatar);
+
     const { error: syncError } = await supabase
       .from("reviews")
       .update({
         author: cleanName,
-        avatar_url: avatarUrl.trim(),
+        avatar_url: cleanAvatar,
       })
       .eq("user_id", userId);
 
@@ -254,7 +276,11 @@ export default function Profile() {
             />
           </label>
 
-          <button className="btn btn-primary auth-submit" type="submit" disabled={savingProfile}>
+          <button
+            className="btn btn-primary auth-submit"
+            type="submit"
+            disabled={savingProfile}
+          >
             {savingProfile ? "Saving…" : "Save Profile"}
           </button>
         </form>
@@ -332,7 +358,11 @@ export default function Profile() {
             </div>
           </label>
 
-          <button className="btn btn-primary auth-submit" type="submit" disabled={savingPass}>
+          <button
+            className="btn btn-primary auth-submit"
+            type="submit"
+            disabled={savingPass}
+          >
             {savingPass ? "Updating…" : "Change Password"}
           </button>
         </form>
