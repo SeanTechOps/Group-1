@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { supabase } from "../lib/supabaseClient";
+import { isAdminUser } from "./AdminLogin";
 
 interface AdminUser {
   id: string;
@@ -9,16 +10,6 @@ interface AdminUser {
   full_name?: string;
   created_at?: string;
   is_admin?: boolean;
-}
-
-function isAdminUser(
-  user: { email?: string; user_metadata?: Record<string, unknown> } | null | undefined
-) {
-  if (!user) return false;
-  return (
-    Boolean((user.user_metadata as any)?.is_admin) ||
-    user.email === "seanyves138@gmail.com"
-  );
 }
 
 export default function Admin() {

@@ -107,25 +107,19 @@ function UserShell() {
   );
 }
 
-function AdminShell() {
-  return (
-    <div className="admin-shell">
-      <Routes>
-        <Route path="/admin" element={<Admin />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
-      </Routes>
-      <Toast />
-    </div>
-  );
-}
-
 export default function App() {
   return (
     <BrowserRouter>
       <AppProvider>
         <AuthGate />
         <Routes>
-          <Route path="/admin/*" element={<AdminShell />} />
+          {/* Dedicated admin login — no main navbar or user footer */}
+          <Route path="/admin/login" element={<AdminLogin />} />
+
+          {/* Admin dashboard — protected inside Admin.tsx, redirects to /admin/login if not admin */}
+          <Route path="/admin" element={<Admin />} />
+
+          {/* Everything else uses the main app shell */}
           <Route path="*" element={<UserShell />} />
         </Routes>
       </AppProvider>
