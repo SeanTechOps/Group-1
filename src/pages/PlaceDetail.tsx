@@ -172,7 +172,6 @@ export default function PlaceDetail() {
         ) : (
           <div className="review-list">
             {reviews.map((r) => {
-              // Strictly match by user_id if present; only fall back to exact name for legacy rows
               const isMe = user
                 ? r.user_id
                   ? r.user_id === user.id
@@ -185,7 +184,7 @@ export default function PlaceDetail() {
               const savedReviewAvatar = (r.avatar_url || "").trim();
 
               const avatarSrc = isMe
-                ? myAvatar.trim() || fallbackMyAvatar
+                ? myAvatar.trim() || savedReviewAvatar || fallbackMyAvatar
                 : savedReviewAvatar ||
                   `https://ui-avatars.com/api/?name=${encodeURIComponent(
                     r.author || "Guest"

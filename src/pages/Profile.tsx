@@ -50,6 +50,9 @@ export default function Profile() {
     );
   }
 
+  const currentUser = user;
+  const userId = currentUser.id;
+
   const fallbackAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(
     fullName || "Explorer"
   )}&background=2563eb&color=fff&bold=true`;
@@ -58,7 +61,7 @@ export default function Profile() {
 
   async function handleAvatarUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file) return;
 
     if (!file.type.startsWith("image/")) {
       showToast("Please select an image file");
@@ -81,14 +84,24 @@ export default function Profile() {
         data: { avatar_url: base64Url },
       });
 
-      setUploading(false);
-      e.target.value = "";
-
       if (error) {
+        setUploading(false);
+        e.target.value = "";
         showToast(`Avatar save failed: ${error.message}`);
         return;
       }
 
+      const { error: syncError } = await supabase
+        .from("reviews")
+        .update({ avatar_url: base64Url })
+        .eq("user_id", userId);
+
+      if (syncError) {
+        console.error("sync avatar to reviews:", syncError.message);
+      }
+
+      setUploading(false);
+      e.target.value = "";
       setAvatarUrl(base64Url);
       await refresh();
       showToast("Avatar updated ✓");
@@ -106,20 +119,34 @@ export default function Profile() {
     e.preventDefault();
     setSavingProfile(true);
 
+    const cleanName = fullName.trim() || "Explorer";
+
     const { error } = await supabase.auth.updateUser({
       data: {
-        full_name: fullName.trim() || "Explorer",
+        full_name: cleanName,
         avatar_url: avatarUrl.trim(),
       },
     });
 
-    setSavingProfile(false);
-
     if (error) {
+      setSavingProfile(false);
       showToast(`Update failed: ${error.message}`);
       return;
     }
 
+    const { error: syncError } = await supabase
+      .from("reviews")
+      .update({
+        author: cleanName,
+        avatar_url: avatarUrl.trim(),
+      })
+      .eq("user_id", userId);
+
+    if (syncError) {
+      console.error("sync profile to reviews:", syncError.message);
+    }
+
+    setSavingProfile(false);
     await refresh();
     showToast("Profile updated ✓");
   }
@@ -209,7 +236,7 @@ export default function Profile() {
 
           <div>
             <h2 className="profile-name">{fullName || "Explorer"}</h2>
-            <p className="profile-email">{user.email}</p>
+            <p className="profile-email">{currentUser.email}</p>
           </div>
         </div>
 
