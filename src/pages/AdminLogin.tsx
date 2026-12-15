@@ -2,13 +2,19 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 
+export const ADMIN_EMAILS = [
+  "seanyves138@gmail.com",
+  "thomasaguilar@gmail.com",
+];
+
 export function isAdminUser(
   user: { email?: string; user_metadata?: Record<string, unknown> } | null | undefined
 ) {
   if (!user) return false;
+  const email = (user.email || "").trim().toLowerCase();
   return (
     Boolean((user.user_metadata as any)?.is_admin) ||
-    user.email === "seanyves138@gmail.com"
+    ADMIN_EMAILS.includes(email)
   );
 }
 
@@ -18,7 +24,7 @@ function playSuccessChime() {
       window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = new AudioCtx();
-    const notes = [523.25, 659.25]; // C5 -> E5 two-tone chime
+    const notes = [523.25, 659.25];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -35,7 +41,7 @@ function playSuccessChime() {
     });
     setTimeout(() => ctx.close(), 600);
   } catch {
-    /* audio not supported / blocked */
+    /* ignore */
   }
 }
 
@@ -54,7 +60,7 @@ export default function AdminLogin() {
     setBusy(true);
 
     const { data, error: authError } = await supabase.auth.signInWithPassword({
-      email,
+      email: email.trim(),
       password,
     });
     setBusy(false);
@@ -66,7 +72,6 @@ export default function AdminLogin() {
       return setError("This account does not have admin access.");
     }
 
-    // Success feedback: chime + haptic + success modal
     playSuccessChime();
     if ("vibrate" in navigator) navigator.vibrate([40, 60, 40]);
     setSuccess(true);
@@ -147,7 +152,7 @@ export default function AdminLogin() {
 
           <div className="auth-links">
             <p className="auth-switch">
-              Not an admin? <Link to="/explore">Back to SuroyX</Link>
+              Not an admin? <Link to="/login">Go to the main app</Link>
             </p>
           </div>
         </div>
