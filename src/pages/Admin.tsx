@@ -82,55 +82,59 @@ export default function Admin() {
 
   const isAdmin = isAdminUser(user);
 
-  const fetchAdminData = useCallback(async () => {
-    setFetching(true);
+  // Only show the loading screen on first mount — not during post-action refreshes.
+  const fetchAdminData = useCallback(
+    async (showLoader = false) => {
+      if (showLoader) setFetching(true);
 
-    const { data: savedData, error: savedErr } = await supabase
-      .from("saved_places")
-      .select("place_id");
-    if (savedErr) console.error("fetch saved_places:", savedErr.message);
-    if (savedData) {
-      const counts: Record<string, number> = {};
-      for (const row of savedData as { place_id: string }[]) {
-        counts[row.place_id] = (counts[row.place_id] || 0) + 1;
+      const { data: savedData, error: savedErr } = await supabase
+        .from("saved_places")
+        .select("place_id");
+      if (savedErr) console.error("fetch saved_places:", savedErr.message);
+      if (savedData) {
+        const counts: Record<string, number> = {};
+        for (const row of savedData as { place_id: string }[]) {
+          counts[row.place_id] = (counts[row.place_id] || 0) + 1;
+        }
+        setSavedCounts(counts);
       }
-      setSavedCounts(counts);
-    }
 
-    const { data: userRows, error: usersErr } = await supabase
-      .from("profiles")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (usersErr) console.error("fetch profiles:", usersErr.message);
+      const { data: userRows, error: usersErr } = await supabase
+        .from("profiles")
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (usersErr) console.error("fetch profiles:", usersErr.message);
 
-    if (userRows && userRows.length > 0) {
-      setUsers(userRows as AdminUser[]);
-    } else {
-      const map = new Map<string, AdminUser>();
-      if (user) {
-        map.set(user.id, {
-          id: user.id,
-          email: user.email,
-          full_name: (user.user_metadata?.full_name as string) || user.email,
-          created_at: user.created_at,
-          is_admin: isAdmin,
-        });
-      }
-      for (const r of reviews) {
-        if (r.user_id && !map.has(r.user_id)) {
-          map.set(r.user_id, {
-            id: r.user_id,
-            full_name: r.author,
-            email: "",
-            is_admin: false,
+      if (userRows && userRows.length > 0) {
+        setUsers(userRows as AdminUser[]);
+      } else {
+        const map = new Map<string, AdminUser>();
+        if (user) {
+          map.set(user.id, {
+            id: user.id,
+            email: user.email,
+            full_name: (user.user_metadata?.full_name as string) || user.email,
+            created_at: user.created_at,
+            is_admin: isAdmin,
           });
         }
+        for (const r of reviews) {
+          if (r.user_id && !map.has(r.user_id)) {
+            map.set(r.user_id, {
+              id: r.user_id,
+              full_name: r.author,
+              email: "",
+              is_admin: false,
+            });
+          }
+        }
+        setUsers(Array.from(map.values()));
       }
-      setUsers(Array.from(map.values()));
-    }
 
-    setFetching(false);
-  }, [user, reviews, isAdmin]);
+      setFetching(false);
+    },
+    [user, reviews, isAdmin]
+  );
 
   useEffect(() => {
     if (!loading && !user) {
@@ -141,7 +145,7 @@ export default function Admin() {
       navigate("/admin/login", { replace: true });
       return;
     }
-    if (isAdmin) fetchAdminData();
+    if (isAdmin) fetchAdminData(true);
   }, [loading, user, isAdmin, navigate, fetchAdminData]);
 
   async function confirmDeleteReview() {
@@ -156,7 +160,7 @@ export default function Admin() {
     if (error) return showToast(`Delete failed: ${error.message}`);
     showToast("Review deleted ✓");
     await refresh();
-    await fetchAdminData();
+    await fetchAdminData(false);
   }
 
   async function confirmSignOutAction() {
@@ -261,8 +265,10 @@ export default function Admin() {
 
     if (editingPlace) {
       await updatePlace(editingPlace.id, payload);
+      showToast(`Updated ${payload.name} ✓`);
     } else {
       await addPlace(payload);
+      showToast(`Added ${payload.name} ✓`);
     }
 
     setSavingPlace(false);
@@ -272,9 +278,11 @@ export default function Admin() {
 
   async function confirmDeletePlace() {
     if (!placeToDelete) return;
+    const name = placeToDelete.name;
     await deletePlace(placeToDelete.id);
     setPlaceToDelete(null);
-    await fetchAdminData();
+    showToast(`Removed ${name} ✓`);
+    await fetchAdminData(false);
   }
 
   if (loading || fetching) {
@@ -304,7 +312,7 @@ export default function Admin() {
           <div className="admin-nav-actions">
             <button
               className="btn btn-ghost"
-              onClick={fetchAdminData}
+              onClick={() => fetchAdminData(false)}
               title="Reload admin data"
             >
               ↻ Refresh
