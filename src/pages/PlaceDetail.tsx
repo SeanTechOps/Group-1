@@ -176,15 +176,19 @@ export default function PlaceDetail() {
                 user &&
                   (r.user_id === user.id ||
                     r.author === myName ||
-                    r.author === user.email?.split("@")[0] ||
-                    r.author === "Sean Yves Babiano")
+                    r.author === user.email?.split("@")[0])
               );
 
               const shownAuthor = isMe ? myName : r.author;
 
+              // Use own current avatar if it's my review, otherwise use the avatar saved with their review
+              const savedReviewAvatar =
+                (r.avatar_url && r.avatar_url.trim()) || "";
+
               const avatarSrc = isMe
                 ? myAvatar.trim() || fallbackMyAvatar
-                : `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                : savedReviewAvatar ||
+                  `https://ui-avatars.com/api/?name=${encodeURIComponent(
                     r.author || "Guest"
                   )}&background=64748b&color=fff&bold=true`;
 

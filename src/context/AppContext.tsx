@@ -16,6 +16,7 @@ export interface Review {
   place_id: string;
   user_id?: string | null;
   author: string;
+  avatar_url?: string | null;
   rating: number;
   text: string;
   created_at: string;
@@ -171,11 +172,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
         user?.user_metadata?.full_name as string | undefined
       )?.trim();
       const emailName = user?.email?.split("@")[0];
+      const metadataAvatar =
+        (user?.user_metadata?.avatar_url as string | undefined) || "";
 
       const payload = {
         place_id: placeId,
         user_id: user?.id ?? null,
         author: metadataName || emailName || author.trim() || "Guest",
+        avatar_url: metadataAvatar,
         rating,
         text: text.trim(),
       };
