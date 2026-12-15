@@ -23,7 +23,6 @@ export interface Review {
   text: string;
   created_at: string;
   admin_reply?: string | null;
-  hidden?: boolean;
 }
 
 export interface ReviewHeart {
@@ -62,16 +61,9 @@ interface AppContextValue {
   toggleHeart: (reviewId: string) => Promise<void>;
   getHeartsForReview: (reviewId: string) => ReviewHeart[];
   replyToReview: (reviewId: string, reply: string) => Promise<void>;
-  updateReview: (
-    reviewId: string,
-    data: { rating: number; text: string }
-  ) => Promise<void>;
-  toggleReviewHidden: (reviewId: string, hidden: boolean) => Promise<void>;
   addPlace: (data: PlaceInput) => Promise<void>;
   updatePlace: (id: string, data: PlaceInput) => Promise<void>;
   deletePlace: (id: string) => Promise<void>;
-  setUserAdmin: (userId: string, isAdmin: boolean) => Promise<void>;
-  setUserBanned: (userId: string, banned: boolean) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -185,14 +177,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refresh, loadUserData]);
 
   const getReviewsFor = useCallback(
-    (placeId: string) =>
-      reviews.filter((r) => r.place_id === placeId && !r.hidden),
+    (placeId: string) => reviews.filter((r) => r.place_id === placeId),
     [reviews]
   );
 
   const getPlaceRating = useCallback(
     (place: Place) => {
-      const list = reviews.filter((r) => r.place_id === place.id && !r.hidden);
+      const list = reviews.filter((r) => r.place_id === place.id);
       if (list.length === 0) return { avg: 0, count: 0 };
       const sum = list.reduce((acc, r) => acc + Number(r.rating || 0), 0);
       return { avg: sum / list.length, count: list.length };
@@ -206,21 +197,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
         showToast("Sign in to save places");
         return;
       }
+
       const isSaved = savedIds.includes(placeId);
+
       if (isSaved) {
         const { error } = await supabase
           .from("saved_places")
           .delete()
           .eq("user_id", user.id)
           .eq("place_id", placeId);
-        if (error) return showToast(`Unsave failed: ${error.message}`);
+        if (error) {
+          showToast(`Unsave failed: ${error.message}`);
+          return;
+        }
         setSavedIds((prev) => prev.filter((id) => id !== placeId));
         showToast(`Removed ${placeName || "place"} from saved`);
       } else {
         const { error } = await supabase
           .from("saved_places")
           .insert({ user_id: user.id, place_id: placeId });
-        if (error) return showToast(`Save failed: ${error.message}`);
+        if (error) {
+          showToast(`Save failed: ${error.message}`);
+          return;
+        }
         setSavedIds((prev) => [...prev, placeId]);
         showToast(`Saved ${placeName || "place"} ♥`);
       }
@@ -238,8 +237,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         (user?.user_metadata?.full_name as string | undefined)?.trim() ||
         user?.email?.split("@")[0] ||
         "Guest";
+
       const avatarUrl =
         (user?.user_metadata?.avatar_url as string | undefined) || "";
+
       const { error } = await supabase.from("reviews").insert({
         place_id: placeId,
         user_id: user?.id ?? null,
@@ -248,7 +249,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         rating: data.rating,
         text: data.text,
       });
-      if (error) return showToast(`Review failed: ${error.message}`);
+
+      if (error) {
+        showToast(`Review failed: ${error.message}`);
+        return;
+      }
+
       showToast("Review posted ✓");
       await refresh();
     },
@@ -262,16 +268,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const toggleHeart = useCallback(
     async (reviewId: string) => {
-      if (!user) return showToast("Sign in to heart reviews");
+      if (!user) {
+        showToast("Sign in to heart reviews");
+        return;
+      }
+
       const existing = reviewHearts.find(
         (h) => h.review_id === reviewId && h.user_id === user.id
       );
+
       if (existing) {
         const { error } = await supabase
           .from("review_hearts")
           .delete()
           .eq("id", existing.id);
-        if (error) return showToast(`Unheart failed: ${error.message}`);
+        if (error) {
+          showToast(`Unheart failed: ${error.message}`);
+          return;
+        }
         setReviewHearts((prev) => prev.filter((h) => h.id !== existing.id));
       } else {
         const { data, error } = await supabase
@@ -279,8 +293,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
           .insert({ review_id: reviewId, user_id: user.id })
           .select()
           .single();
-        if (error) return showToast(`Heart failed: ${error.message}`);
-        if (data) setReviewHearts((prev) => [...prev, data as ReviewHeart]);
+        if (error) {
+          showToast(`Heart failed: ${error.message}`);
+          return;
+        }
+        if (data) {
+          setReviewHearts((prev) => [...prev, data as ReviewHeart]);
+        }
       }
     },
     [user, reviewHearts, showToast]
@@ -292,34 +311,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         .from("reviews")
         .update({ admin_reply: reply.trim() || null })
         .eq("id", reviewId);
-      if (error) return showToast(`Reply failed: ${error.message}`);
+      if (error) {
+        showToast(`Reply failed: ${error.message}`);
+        return;
+      }
       showToast(reply.trim() ? "Admin reply saved ✓" : "Admin reply cleared");
-      await refresh();
-    },
-    [showToast, refresh]
-  );
-
-  const updateReview = useCallback(
-    async (reviewId: string, data: { rating: number; text: string }) => {
-      const { error } = await supabase
-        .from("reviews")
-        .update({ rating: data.rating, text: data.text.trim() })
-        .eq("id", reviewId);
-      if (error) return showToast(`Update failed: ${error.message}`);
-      showToast("Review updated ✓");
-      await refresh();
-    },
-    [showToast, refresh]
-  );
-
-  const toggleReviewHidden = useCallback(
-    async (reviewId: string, hidden: boolean) => {
-      const { error } = await supabase
-        .from("reviews")
-        .update({ hidden })
-        .eq("id", reviewId);
-      if (error) return showToast(`Hide failed: ${error.message}`);
-      showToast(hidden ? "Review hidden ✓" : "Review visible ✓");
       await refresh();
     },
     [showToast, refresh]
@@ -338,7 +334,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         image: data.image || "",
         emoji: data.emoji || "🏞️",
       });
-      if (error) return showToast(`Add place failed: ${error.message}`);
+      if (error) {
+        showToast(`Add place failed: ${error.message}`);
+        return;
+      }
       showToast(`Added ${data.name} ✓`);
       await refresh();
     },
@@ -359,7 +358,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
           emoji: data.emoji || "🏞️",
         })
         .eq("id", id);
-      if (error) return showToast(`Update place failed: ${error.message}`);
+      if (error) {
+        showToast(`Update place failed: ${error.message}`);
+        return;
+      }
       showToast(`Updated ${data.name} ✓`);
       await refresh();
     },
@@ -369,35 +371,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const deletePlace = useCallback(
     async (id: string) => {
       const { error } = await supabase.from("places").delete().eq("id", id);
-      if (error) return showToast(`Delete place failed: ${error.message}`);
+      if (error) {
+        showToast(`Delete place failed: ${error.message}`);
+        return;
+      }
       showToast("Place deleted ✓");
       await refresh();
     },
     [showToast, refresh]
-  );
-
-  const setUserAdmin = useCallback(
-    async (userId: string, isAdmin: boolean) => {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ is_admin: isAdmin })
-        .eq("id", userId);
-      if (error) return showToast(`Role update failed: ${error.message}`);
-      showToast(isAdmin ? "Promoted to Admin ✓" : "Removed Admin role ✓");
-    },
-    [showToast]
-  );
-
-  const setUserBanned = useCallback(
-    async (userId: string, banned: boolean) => {
-      const { error } = await supabase
-        .from("profiles")
-        .update({ banned })
-        .eq("id", userId);
-      if (error) return showToast(`Ban update failed: ${error.message}`);
-      showToast(banned ? "User banned ✓" : "User unbanned ✓");
-    },
-    [showToast]
   );
 
   const value = useMemo<AppContextValue>(
@@ -418,13 +399,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toggleHeart,
       getHeartsForReview,
       replyToReview,
-      updateReview,
-      toggleReviewHidden,
       addPlace,
       updatePlace,
       deletePlace,
-      setUserAdmin,
-      setUserBanned,
     }),
     [
       user,
@@ -443,13 +420,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toggleHeart,
       getHeartsForReview,
       replyToReview,
-      updateReview,
-      toggleReviewHidden,
       addPlace,
       updatePlace,
       deletePlace,
-      setUserAdmin,
-      setUserBanned,
     ]
   );
 
