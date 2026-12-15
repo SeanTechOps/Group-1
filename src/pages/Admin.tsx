@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+  type FormEvent,
+} from "react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
-import { supabase } from "../lib/supabaseClient";
+import { supabase, fileToCompressedDataUrl } from "../lib/supabaseClient";
 import { isAdminUser } from "./AdminLogin";
 import {
   CATEGORIES,
@@ -44,7 +52,6 @@ export default function Admin() {
     addPlace,
     updatePlace,
     deletePlace,
-    replyToReview,
   } = useApp();
   const navigate = useNavigate();
 
@@ -57,29 +64,21 @@ export default function Admin() {
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
-  // Custom modal for deleting a review
   const [reviewToDelete, setReviewToDelete] = useState<{
     id: string;
     author: string;
   } | null>(null);
 
-  // Custom modal for replying to a review
-  const [replyReview, setReplyReview] = useState<{
-    id: string;
-    author: string;
-    current: string;
-  } | null>(null);
-  const [replyText, setReplyText] = useState("");
-  const [savingReply, setSavingReply] = useState(false);
-
-  // Custom modal for adding/editing a place
   const [placeModalOpen, setPlaceModalOpen] = useState(false);
   const [editingPlace, setEditingPlace] = useState<Place | null>(null);
   const [placeForm, setPlaceForm] = useState(emptyPlaceForm);
   const [savingPlace, setSavingPlace] = useState(false);
+  const [processingImage, setProcessingImage] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
 
-  // Custom modal for deleting a place
   const [placeToDelete, setPlaceToDelete] = useState<Place | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isAdmin = isAdminUser(user);
 
@@ -171,6 +170,7 @@ export default function Admin() {
   function openAddPlace() {
     setEditingPlace(null);
     setPlaceForm(emptyPlaceForm);
+    setDragOver(false);
     setPlaceModalOpen(true);
   }
 
@@ -185,11 +185,64 @@ export default function Admin() {
       image: p.image,
       emoji: p.emoji || "🏞️",
     });
+    setDragOver(false);
     setPlaceModalOpen(true);
+  }
+
+  async function handleImageFile(file: File | undefined) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showToast("Please select an image file");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      showToast("Image must be under 8MB");
+      return;
+    }
+
+    setProcessingImage(true);
+    try {
+      const dataUrl = await fileToCompressedDataUrl(file);
+      setPlaceForm((prev) => ({ ...prev, image: dataUrl }));
+      showToast("Image ready ✓");
+    } catch {
+      showToast("Could not read image file");
+    } finally {
+      setProcessingImage(false);
+    }
+  }
+
+  function onFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    handleImageFile(file);
+  }
+
+  function onDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    handleImageFile(file);
+  }
+
+  function onDragOver(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    if (!dragOver) setDragOver(true);
+  }
+
+  function onDragLeave(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setDragOver(false);
+  }
+
+  function clearPlaceImage() {
+    setPlaceForm((prev) => ({ ...prev, image: "" }));
+    if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
   async function handleSavePlace(e: FormEvent) {
     e.preventDefault();
+    if (processingImage) return;
     setSavingPlace(true);
 
     const payload = {
@@ -197,7 +250,7 @@ export default function Admin() {
       name: placeForm.name.trim(),
       location: placeForm.location.trim(),
       description: placeForm.description.trim(),
-      image: placeForm.image.trim(),
+      image: placeForm.image,
       emoji: placeForm.emoji.trim() || "🏞️",
     };
 
@@ -222,78 +275,6 @@ export default function Admin() {
     await deletePlace(placeToDelete.id);
     setPlaceToDelete(null);
     await fetchAdminData();
-  }
-
-  function openReplyModal(r: {
-    id: string;
-    author: string;
-    admin_reply?: string | null;
-  }) {
-    setReplyReview({ id: r.id, author: r.author, current: r.admin_reply || "" });
-    setReplyText(r.admin_reply || "");
-  }
-
-  async function handleSaveReply(e: FormEvent) {
-    e.preventDefault();
-    if (!replyReview) return;
-    setSavingReply(true);
-    await replyToReview(replyReview.id, replyText);
-    setSavingReply(false);
-    setReplyReview(null);
-    setReplyText("");
-  }
-
-  function exportCsv(filename: string, rows: (string | number)[][]) {
-    const csv = rows
-      .map((row) =>
-        row
-          .map((cell) => {
-            const s = String(cell ?? "");
-            return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-          })
-          .join(",")
-      )
-      .join("\n");
-
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function exportReviewsCsv() {
-    const rows: (string | number)[][] = [
-      ["Review ID", "Place ID", "Author", "Rating", "Text", "Created At", "Admin Reply"],
-      ...reviews.map((r) => [
-        r.id,
-        r.place_id,
-        r.author,
-        r.rating,
-        r.text,
-        r.created_at,
-        r.admin_reply || "",
-      ]),
-    ];
-    exportCsv("suroyx-reviews.csv", rows);
-    showToast("Reviews exported ✓");
-  }
-
-  function exportUsersCsv() {
-    const rows: (string | number)[][] = [
-      ["User ID", "Name", "Email", "Role", "Joined"],
-      ...users.map((u) => [
-        u.id,
-        u.full_name || "Explorer",
-        u.email || "",
-        u.is_admin ? "Admin" : "User",
-        u.created_at || "",
-      ]),
-    ];
-    exportCsv("suroyx-users.csv", rows);
-    showToast("Users exported ✓");
   }
 
   if (loading || fetching) {
@@ -491,13 +472,6 @@ export default function Admin() {
           <div className="panel">
             <div className="admin-panel-head">
               <h2 style={{ margin: 0 }}>All Reviews ({totalReviews})</h2>
-              <button
-                className="btn btn-ghost"
-                onClick={exportReviewsCsv}
-                disabled={totalReviews === 0}
-              >
-                ⬇ Export CSV
-              </button>
             </div>
 
             {totalReviews === 0 ? (
@@ -523,12 +497,6 @@ export default function Admin() {
                         </div>
                         <div className="admin-row-actions">
                           <button
-                            className="btn btn-ghost admin-sm-btn"
-                            onClick={() => openReplyModal(r)}
-                          >
-                            {r.admin_reply ? "Edit Reply" : "Reply"}
-                          </button>
-                          <button
                             className="btn btn-danger admin-sm-btn"
                             onClick={() =>
                               setReviewToDelete({ id: r.id, author: r.author })
@@ -540,11 +508,6 @@ export default function Admin() {
                         </div>
                       </div>
                       <p className="review-text">{r.text}</p>
-                      {r.admin_reply && (
-                        <div className="admin-reply-box">
-                          <strong>🛡️ Admin:</strong> {r.admin_reply}
-                        </div>
-                      )}
                     </div>
                   );
                 })}
@@ -557,13 +520,6 @@ export default function Admin() {
           <div className="panel">
             <div className="admin-panel-head">
               <h2 style={{ margin: 0 }}>Users</h2>
-              <button
-                className="btn btn-ghost"
-                onClick={exportUsersCsv}
-                disabled={users.length === 0}
-              >
-                ⬇ Export CSV
-              </button>
             </div>
 
             {users.length === 0 ? (
@@ -639,44 +595,6 @@ export default function Admin() {
                 {deletingId === reviewToDelete.id ? "Deleting…" : "Yes, delete"}
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Reply Review Modal */}
-      {replyReview && (
-        <div className="confirm-overlay" role="dialog" aria-modal="true">
-          <div className="confirm-box" style={{ maxWidth: 460 }}>
-            <div className="confirm-icon success">💬</div>
-            <h3>Reply to {replyReview.author}</h3>
-            <p>Your reply appears publicly under the review.</p>
-            <form onSubmit={handleSaveReply}>
-              <textarea
-                rows={4}
-                placeholder="Write an official SuroyX Admin reply…"
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                className="admin-textarea"
-                autoFocus
-              />
-              <div className="confirm-actions" style={{ marginTop: "1rem" }}>
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => setReplyReview(null)}
-                  disabled={savingReply}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="btn btn-primary"
-                  disabled={savingReply}
-                >
-                  {savingReply ? "Saving…" : "Save Reply"}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
@@ -771,27 +689,82 @@ export default function Admin() {
                 </label>
               </div>
 
-              <label className="field">
-                <span>Image URL (optional)</span>
-                <input
-                  placeholder="/places/kawasan.jpg or https://..."
-                  value={placeForm.image}
-                  onChange={(e) =>
-                    setPlaceForm({ ...placeForm, image: e.target.value })
-                  }
-                />
-              </label>
-
-              {placeForm.image && (
-                <img
-                  src={placeForm.image}
-                  alt="preview"
-                  className="admin-image-preview"
-                  onError={(e) => {
-                    e.currentTarget.style.display = "none";
+              <div className="field">
+                <span>Place Photo</span>
+                <div
+                  className={`admin-dropzone ${dragOver ? "drag-over" : ""} ${
+                    placeForm.image ? "has-image" : ""
+                  }`}
+                  onClick={() => fileInputRef.current?.click()}
+                  onDrop={onDrop}
+                  onDragOver={onDragOver}
+                  onDragLeave={onDragLeave}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      fileInputRef.current?.click();
+                    }
                   }}
-                />
-              )}
+                >
+                  {placeForm.image ? (
+                    <>
+                      <img
+                        src={placeForm.image}
+                        alt="Place preview"
+                        className="admin-dropzone-img"
+                      />
+                      <div className="admin-dropzone-overlay">
+                        {processingImage ? (
+                          "Processing…"
+                        ) : (
+                          <svg
+                            width="22"
+                            height="22"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                            <circle cx="12" cy="13" r="4" />
+                          </svg>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="admin-dropzone-empty">
+                      <div className="admin-dropzone-camera">📷</div>
+                      <strong>
+                        {processingImage
+                          ? "Processing image…"
+                          : "Click or drop photo here"}
+                      </strong>
+                      <span>JPG, PNG, or WebP</span>
+                    </div>
+                  )}
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    className="admin-dropzone-input"
+                    onChange={onFileChange}
+                  />
+                </div>
+                {placeForm.image && (
+                  <button
+                    type="button"
+                    className="admin-dropzone-remove"
+                    onClick={clearPlaceImage}
+                    disabled={processingImage}
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
 
               <label className="field">
                 <span>Description</span>
@@ -811,14 +784,14 @@ export default function Admin() {
                   type="button"
                   className="btn btn-ghost"
                   onClick={() => setPlaceModalOpen(false)}
-                  disabled={savingPlace}
+                  disabled={savingPlace || processingImage}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={savingPlace}
+                  disabled={savingPlace || processingImage}
                 >
                   {savingPlace
                     ? "Saving…"

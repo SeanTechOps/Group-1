@@ -272,6 +272,17 @@ textarea {
   text-decoration: none;
 }
 
+.btn-danger {
+  background: var(--red-500);
+  color: var(--white);
+  box-shadow: 0 8px 20px rgba(239, 68, 68, 0.28);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #dc2626;
+  transform: translateY(-1px);
+}
+
 .btn-icon {
   width: 38px;
   height: 38px;
@@ -299,17 +310,6 @@ textarea {
   border-color: var(--blue-600);
   color: var(--white);
   box-shadow: var(--shadow-blue);
-}
-
-.btn-danger {
-  background: var(--red-500);
-  color: var(--white);
-  box-shadow: 0 8px 20px rgba(239, 68, 68, 0.28);
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: #dc2626;
-  transform: translateY(-1px);
 }
 
 /* =========================================================
@@ -1561,6 +1561,14 @@ textarea {
   font-weight: 700;
 }
 
+.auth-card.admin-login .password-toggle {
+  color: var(--gray-500);
+}
+
+.auth-card.admin-login .password-toggle:hover {
+  color: var(--blue-700);
+}
+
 /* =========================================================
    ADMIN HEADER BUTTON POLISH
    ========================================================= */
@@ -1613,92 +1621,7 @@ textarea {
 }
 
 /* =========================================================
-   CONFIRMATION / SUCCESS MODAL
-   ========================================================= */
-.confirm-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.25rem;
-  background: rgba(5, 19, 41, 0.62);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  animation: confirmFade 180ms ease-out;
-}
-
-.confirm-box {
-  width: 100%;
-  max-width: 380px;
-  background: var(--white);
-  border: 1px solid var(--gray-200);
-  border-radius: var(--radius-xl);
-  padding: 1.6rem 1.5rem 1.35rem;
-  box-shadow: var(--shadow-lg);
-  text-align: center;
-  animation: confirmPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.confirm-icon {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 0.85rem;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 1.5rem;
-  font-weight: 800;
-}
-
-.confirm-icon.success {
-  background: #dcfce7;
-  color: #15803d;
-  border: 2px solid #86efac;
-}
-
-.confirm-icon.warn {
-  background: #fef3c7;
-  color: #b45309;
-  border: 2px solid #fcd34d;
-}
-
-.confirm-box h3 {
-  margin: 0 0 0.35rem;
-  font-size: 1.1rem;
-  font-weight: 800;
-  color: var(--blue-900);
-}
-
-.confirm-box p {
-  margin: 0 0 1.15rem;
-  font-size: 0.88rem;
-  color: var(--gray-500);
-}
-
-.confirm-actions {
-  display: flex;
-  gap: 0.6rem;
-  justify-content: center;
-}
-
-.confirm-actions .btn {
-  min-width: 110px;
-}
-
-@keyframes confirmFade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes confirmPop {
-  from { opacity: 0; transform: scale(0.94) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-/* =========================================================
-   ADMIN TABS, MODALS, FORMS
+   ADMIN TABS, PANELS & ROW ACTIONS
    ========================================================= */
 .admin-tabs {
   display: flex;
@@ -1753,6 +1676,9 @@ textarea {
   font-size: 0.78rem !important;
 }
 
+/* =========================================================
+   ADMIN FORMS
+   ========================================================= */
 .admin-form {
   display: flex;
   flex-direction: column;
@@ -1786,22 +1712,6 @@ textarea {
   cursor: pointer;
 }
 
-.admin-reply-box {
-  margin-top: 0.55rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: var(--radius-sm);
-  background: var(--blue-50);
-  border-left: 3px solid var(--blue-600);
-  font-size: 0.85rem;
-  color: var(--blue-900);
-}
-
-.admin-image-upload {
-  display: flex;
-  gap: 0.75rem;
-  align-items: flex-start;
-}
-
 .admin-image-preview {
   width: 96px;
   height: 72px;
@@ -1812,18 +1722,126 @@ textarea {
   flex-shrink: 0;
 }
 
-.admin-image-upload input[type="file"] {
-  font-size: 0.82rem;
-  color: var(--gray-600);
-  text-transform: none;
-  letter-spacing: normal;
-  font-weight: 500;
-}
-
 @media (max-width: 560px) {
   .admin-form-row {
     grid-template-columns: 1fr;
   }
+}
+
+/* =========================================================
+   ADMIN PLACE PHOTO DROPZONE (like Profile PFP)
+   ========================================================= */
+.admin-dropzone {
+  position: relative;
+  width: 100%;
+  min-height: 150px;
+  border: 2px dashed var(--gray-300);
+  border-radius: var(--radius-lg);
+  background: var(--gray-50);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: var(--transition);
+}
+
+.admin-dropzone:hover,
+.admin-dropzone:focus-visible {
+  border-color: var(--blue-500);
+  background: var(--blue-50);
+}
+
+.admin-dropzone.drag-over {
+  border-color: var(--blue-600);
+  background: var(--blue-100);
+  box-shadow: 0 0 0 4px var(--blue-100);
+}
+
+.admin-dropzone-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1.25rem;
+  text-align: center;
+  color: var(--gray-500);
+}
+
+.admin-dropzone-empty strong {
+  color: var(--blue-900);
+  font-size: 0.9rem;
+}
+
+.admin-dropzone-empty span {
+  font-size: 0.75rem;
+  color: var(--gray-400);
+}
+
+.admin-dropzone-camera {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, var(--blue-600), var(--blue-400));
+  color: var(--white);
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  box-shadow: var(--shadow-blue);
+  margin-bottom: 0.35rem;
+}
+
+.admin-dropzone.has-image {
+  border-style: solid;
+  border-color: var(--gray-200);
+  background: var(--gray-100);
+}
+
+.admin-dropzone-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+}
+
+.admin-dropzone-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: rgba(11, 37, 69, 0.52);
+  color: var(--white);
+  font-weight: 700;
+  font-size: 0.85rem;
+  opacity: 0;
+  transition: var(--transition);
+}
+
+.admin-dropzone:hover .admin-dropzone-overlay,
+.admin-dropzone:focus-visible .admin-dropzone-overlay {
+  opacity: 1;
+}
+
+.admin-dropzone-input {
+  display: none;
+}
+
+.admin-dropzone-remove {
+  margin-top: 0.45rem;
+  align-self: flex-start;
+  border: none;
+  background: transparent;
+  color: var(--red-500);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.2rem 0;
+}
+
+.admin-dropzone-remove:hover {
+  text-decoration: underline;
 }
 
 /* =========================================================
@@ -1909,24 +1927,4 @@ textarea {
 @keyframes confirmPop {
   from { opacity: 0; transform: scale(0.94) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-/* Admin Login password toggle polish */
-.auth-card.admin-login .password-toggle {
-  color: var(--gray-500);
-}
-
-.auth-card.admin-login .password-toggle:hover {
-  color: var(--blue-700);
-}
-
-.auth-card.admin-login .password-wrap input {
-  background: var(--gray-50);
-  border-color: var(--gray-200);
-}
-
-.auth-card.admin-login .password-wrap input:focus {
-  border-color: var(--blue-500);
-  background: var(--white);
-  box-shadow: 0 0 0 4px var(--blue-100);
 }
