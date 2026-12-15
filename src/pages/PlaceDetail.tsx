@@ -104,7 +104,9 @@ export default function PlaceDetail() {
       <div className="detail-grid">
         <div className="panel">
           <h2>About</h2>
-          <p style={{ margin: 0, color: "var(--gray-600)" }}>{place.description}</p>
+          <p style={{ margin: 0, color: "var(--gray-600)", lineHeight: 1.7 }}>
+            {place.description}
+          </p>
         </div>
 
         <div className="panel">
@@ -172,9 +174,14 @@ export default function PlaceDetail() {
             {reviews.map((r) => {
               const isMe = Boolean(
                 user &&
-                  (r.author === myName ||
-                    r.author === user.email?.split("@")[0])
+                  (r.user_id === user.id ||
+                    r.author === myName ||
+                    r.author === user.email?.split("@")[0] ||
+                    r.author === "Sean Yves Babiano")
               );
+
+              const shownAuthor = isMe ? myName : r.author;
+
               const avatarSrc = isMe
                 ? myAvatar.trim() || fallbackMyAvatar
                 : `https://ui-avatars.com/api/?name=${encodeURIComponent(
@@ -193,15 +200,15 @@ export default function PlaceDetail() {
                     <div className="review-author-wrap">
                       <img
                         src={avatarSrc}
-                        alt={r.author}
+                        alt={shownAuthor}
                         className="review-avatar-sm"
                         onError={(e) => {
                           e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                            r.author || "Guest"
+                            shownAuthor || "Guest"
                           )}&background=2563eb&color=fff&bold=true`;
                         }}
                       />
-                      <span className="review-author">{r.author}</span>
+                      <span className="review-author">{shownAuthor}</span>
                     </div>
 
                     <span className="review-date">

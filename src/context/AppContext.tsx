@@ -14,6 +14,7 @@ import { PLACES, type Place } from "../data/places";
 export interface Review {
   id: string;
   place_id: string;
+  user_id?: string | null;
   author: string;
   rating: number;
   text: string;
@@ -173,6 +174,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       const payload = {
         place_id: placeId,
+        user_id: user?.id ?? null,
         author: metadataName || emailName || author.trim() || "Guest",
         rating,
         text: text.trim(),
@@ -252,7 +254,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [reviewHearts]
   );
 
-  // 100% real rating & count from actual reviews in Supabase (no fake base numbers)
   const getPlaceRating = useCallback(
     (_place: Place) => {
       const list = reviews.filter((r) => r.place_id === _place.id);
