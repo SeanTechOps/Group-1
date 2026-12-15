@@ -2,6 +2,33 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 
+function playSuccessChime() {
+  try {
+    const AudioCtx =
+      window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [523.25, 659.25];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + idx * 0.13;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.08, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.24);
+    });
+    setTimeout(() => ctx.close(), 600);
+  } catch {
+    /* ignore */
+  }
+}
+
 export default function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -9,6 +36,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [success, setSuccess] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -17,7 +45,14 @@ export default function Login() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
     if (error) return setError(error.message);
-    navigate("/dashboard");
+
+    playSuccessChime();
+    if ("vibrate" in navigator) navigator.vibrate([40, 60, 40]);
+    setSuccess(true);
+
+    setTimeout(() => {
+      navigate("/dashboard");
+    }, 1100);
   }
 
   return (
@@ -77,7 +112,7 @@ export default function Login() {
 
           {error && <p className="form-error">{error}</p>}
 
-          <button className="btn btn-primary auth-submit" type="submit" disabled={busy}>
+          <button className="btn btn-primary auth-submit" type="submit" disabled={busy || success}>
             {busy ? "Logging in…" : "🚀 Log In"}
           </button>
         </form>
@@ -88,6 +123,16 @@ export default function Login() {
           </p>
         </div>
       </div>
+
+      {success && (
+        <div className="confirm-overlay" role="alertdialog" aria-modal="true">
+          <div className="confirm-box">
+            <div className="confirm-icon success">✓</div>
+            <h3>Successfully logged in!</h3>
+            <p>Taking you to your dashboard…</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

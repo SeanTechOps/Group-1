@@ -29,6 +29,8 @@ export default function Admin() {
   const [savedCounts, setSavedCounts] = useState<Record<string, number>>({});
   const [fetching, setFetching] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const isAdmin = isAdminUser(user);
 
@@ -121,8 +123,11 @@ export default function Admin() {
     await fetchAdminData();
   }
 
-  async function handleLogout() {
+  async function confirmSignOutAction() {
+    setSigningOut(true);
     await supabase.auth.signOut();
+    setSigningOut(false);
+    setConfirmSignOut(false);
     navigate("/admin/login", { replace: true });
   }
 
@@ -158,7 +163,10 @@ export default function Admin() {
             >
               ↻ Refresh
             </button>
-            <button className="btn btn-primary" onClick={handleLogout}>
+            <button
+              className="btn btn-primary"
+              onClick={() => setConfirmSignOut(true)}
+            >
               Sign out
             </button>
           </div>
@@ -311,6 +319,37 @@ export default function Admin() {
           <div className="footer-meta">© 2026 SuroyX Admin Panel</div>
         </div>
       </footer>
+
+      {confirmSignOut && (
+        <div
+          className="confirm-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-signout-title"
+        >
+          <div className="confirm-box">
+            <div className="confirm-icon warn">⚠️</div>
+            <h3 id="admin-signout-title">Are you sure you want to sign out?</h3>
+            <p>You will be returned to the Admin Login page.</p>
+            <div className="confirm-actions">
+              <button
+                className="btn btn-ghost"
+                onClick={() => setConfirmSignOut(false)}
+                disabled={signingOut}
+              >
+                Cancel
+              </button>
+              <button
+                className="btn btn-danger"
+                onClick={confirmSignOutAction}
+                disabled={signingOut}
+              >
+                {signingOut ? "Signing out…" : "Yes, sign out"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

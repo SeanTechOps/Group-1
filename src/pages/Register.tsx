@@ -12,6 +12,7 @@ export default function Register() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [success, setSuccess] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -26,7 +27,7 @@ export default function Register() {
     }
 
     setBusy(true);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: { data: { full_name: fullName } },
@@ -36,7 +37,15 @@ export default function Register() {
     if (error) return setError(error.message);
 
     if ("vibrate" in navigator) navigator.vibrate(60);
-    navigate("/dashboard");
+    setSuccess(true);
+
+    setTimeout(() => {
+      if (data.session) {
+        navigate("/dashboard");
+      } else {
+        navigate("/login");
+      }
+    }, 1100);
   }
 
   return (
@@ -141,7 +150,7 @@ export default function Register() {
 
           {error && <p className="form-error">{error}</p>}
 
-          <button className="btn btn-primary auth-submit" type="submit" disabled={busy}>
+          <button className="btn btn-primary auth-submit" type="submit" disabled={busy || success}>
             {busy ? "Creating account…" : "Create Account"}
           </button>
         </form>
@@ -152,6 +161,16 @@ export default function Register() {
           </p>
         </div>
       </div>
+
+      {success && (
+        <div className="confirm-overlay" role="alertdialog" aria-modal="true">
+          <div className="confirm-box">
+            <div className="confirm-icon success">✓</div>
+            <h3>Account created successfully!</h3>
+            <p>Welcome to SuroyX — redirecting you now…</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
