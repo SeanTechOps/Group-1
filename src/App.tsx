@@ -16,8 +16,9 @@ import Saved from "./pages/Saved";
 import Dashboard from "./pages/Dashboard";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
-import Design from "./pages/Design";
 import Profile from "./pages/Profile";
+import Admin from "./pages/Admin";
+import Design from "./pages/Design";
 
 function Toast() {
   const { toast } = useApp();
@@ -80,6 +81,7 @@ function Shell() {
           <Route path="/saved" element={<Saved />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/design" element={<Design />} />

@@ -18,6 +18,9 @@ export default function Navbar({ name, onLogout }: NavbarProps = {}) {
   }
 
   const isLoggedIn = Boolean(user || name);
+  const isAdmin =
+    Boolean((user?.user_metadata as any)?.is_admin) ||
+    user?.email === "seanyves138@gmail.com";
 
   return (
     <header className="navbar">
@@ -53,6 +56,13 @@ export default function Navbar({ name, onLogout }: NavbarProps = {}) {
                   Profile
                 </NavLink>
               </li>
+              {isAdmin && (
+                <li>
+                  <NavLink to="/admin" className={link}>
+                    Admin
+                  </NavLink>
+                </li>
+              )}
             </ul>
           )}
 
