@@ -18,11 +18,23 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
 import Admin from "./pages/Admin";
+import AdminLogin from "./pages/AdminLogin";
 import Design from "./pages/Design";
 
 function Toast() {
   const { toast } = useApp();
   return <div className={`toast ${toast ? "show" : ""}`}>{toast}</div>;
+}
+
+const AUTH_PATHS = ["/login", "/register"];
+const ADMIN_PATHS = ["/admin", "/admin/login"];
+
+function isAuthPath(pathname: string) {
+  return AUTH_PATHS.includes(pathname);
+}
+
+function isAdminPath(pathname: string) {
+  return ADMIN_PATHS.includes(pathname) || pathname.startsWith("/admin/");
 }
 
 function AuthGate() {
@@ -34,8 +46,8 @@ function AuthGate() {
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (
         (event === "SIGNED_OUT" || !session) &&
-        location.pathname !== "/login" &&
-        location.pathname !== "/register"
+        !isAuthPath(location.pathname) &&
+        !isAdminPath(location.pathname)
       ) {
         navigate("/login", { replace: true });
       }
@@ -46,15 +58,16 @@ function AuthGate() {
   useEffect(() => {
     if (loading) return;
 
-    const isAuthPage =
-      location.pathname === "/login" || location.pathname === "/register";
-
-    if (!user && !isAuthPage) {
+    if (
+      !user &&
+      !isAuthPath(location.pathname) &&
+      !isAdminPath(location.pathname)
+    ) {
       navigate("/login", { replace: true });
       return;
     }
 
-    if (user && isAuthPage) {
+    if (user && isAuthPath(location.pathname)) {
       navigate("/dashboard", { replace: true });
     }
   }, [user, loading, location.pathname, navigate]);
@@ -62,11 +75,10 @@ function AuthGate() {
   return null;
 }
 
-function Shell() {
-  const { user } = useApp();
+function UserShell() {
   const location = useLocation();
-  const isAuthPage =
-    location.pathname === "/login" || location.pathname === "/register";
+  const { user } = useApp();
+  const isAuthPage = isAuthPath(location.pathname);
 
   const showNavbar = user || !isAuthPage;
 
@@ -81,11 +93,9 @@ function Shell() {
           <Route path="/saved" element={<Saved />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/admin" element={<Admin />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/design" element={<Design />} />
-          <Route path="*" element={<Navigate to="/explore" replace />} />
         </Routes>
       </main>
       <footer className="footer">
@@ -99,12 +109,27 @@ function Shell() {
   );
 }
 
+function AdminShell() {
+  return (
+    <div className="admin-shell">
+      <Routes>
+        <Route path="/admin" element={<Admin />} />
+        <Route path="/admin/login" element={<AdminLogin />} />
+      </Routes>
+      <Toast />
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <AppProvider>
         <AuthGate />
-        <Shell />
+        <Routes>
+          <Route path="/admin/*" element={<AdminShell />} />
+          <Route path="*" element={<UserShell />} />
+        </Routes>
       </AppProvider>
     </BrowserRouter>
   );
