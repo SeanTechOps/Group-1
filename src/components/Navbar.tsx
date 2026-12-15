@@ -2,15 +2,12 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { supabase } from "../lib/supabaseClient";
-import { isAdminUser } from "../pages/AdminLogin";
 
 export default function Navbar() {
   const { user, savedIds } = useApp();
   const navigate = useNavigate();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-
-  const admin = isAdminUser(user);
 
   async function signOutNow() {
     setSigningOut(true);
@@ -80,23 +77,6 @@ export default function Navbar() {
                   </NavLink>
                 </li>
               )}
-
-              {/* Admin link ONLY for admin accounts */}
-              {admin && (
-                <>
-                  <li>
-                    <NavLink
-                      to="/admin"
-                      className={({ isActive }) =>
-                        `nav-link ${isActive ? "active" : ""}`
-                      }
-                    >
-                      Dashboard
-                    </NavLink>
-                  </li>
-                </>
-              )}
-
               <li>
                 {user ? (
                   <button
