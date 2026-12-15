@@ -57,11 +57,13 @@ export default function Admin() {
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
+  // Custom modal for deleting a review
   const [reviewToDelete, setReviewToDelete] = useState<{
     id: string;
     author: string;
   } | null>(null);
 
+  // Custom modal for replying to a review
   const [replyReview, setReplyReview] = useState<{
     id: string;
     author: string;
@@ -70,10 +72,13 @@ export default function Admin() {
   const [replyText, setReplyText] = useState("");
   const [savingReply, setSavingReply] = useState(false);
 
+  // Custom modal for adding/editing a place
   const [placeModalOpen, setPlaceModalOpen] = useState(false);
   const [editingPlace, setEditingPlace] = useState<Place | null>(null);
   const [placeForm, setPlaceForm] = useState(emptyPlaceForm);
   const [savingPlace, setSavingPlace] = useState(false);
+
+  // Custom modal for deleting a place
   const [placeToDelete, setPlaceToDelete] = useState<Place | null>(null);
 
   const isAdmin = isAdminUser(user);
