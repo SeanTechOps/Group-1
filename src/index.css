@@ -1928,3 +1928,46 @@ textarea {
   from { opacity: 0; transform: scale(0.94) translateY(8px); }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
+
+/* =========================================================
+   CONFIRM MODAL SCROLL FIX (tall modals like Add/Edit Place)
+   ========================================================= */
+.confirm-overlay {
+  align-items: flex-start;
+  overflow-y: auto;
+  padding: 2rem 1rem;
+}
+
+.confirm-box {
+  margin: auto;
+  max-height: calc(100vh - 4rem);
+  overflow-y: auto;
+}
+
+.confirm-box h3 {
+  position: sticky;
+  top: 0;
+  background: var(--white);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.85rem;
+  z-index: 1;
+}
+
+.confirm-box::-webkit-scrollbar {
+  width: 8px;
+}
+.confirm-box::-webkit-scrollbar-thumb {
+  background: var(--gray-300);
+  border-radius: 999px;
+}
+.confirm-box::-webkit-scrollbar-thumb:hover {
+  background: var(--gray-400);
+}
+
+.confirm-overlay::-webkit-scrollbar {
+  width: 8px;
+}
+.confirm-overlay::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.3);
+  border-radius: 999px;
+}
