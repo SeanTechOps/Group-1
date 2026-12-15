@@ -2,7 +2,9 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 
-function isAdminUser(user: { email?: string; user_metadata?: Record<string, unknown> } | null | undefined) {
+function isAdminUser(
+  user: { email?: string; user_metadata?: Record<string, unknown> } | null | undefined
+) {
   if (!user) return false;
   return (
     Boolean((user.user_metadata as any)?.is_admin) ||
@@ -23,13 +25,13 @@ export default function AdminLogin() {
     setError("");
     setBusy(true);
 
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const { data, error: authError } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
     setBusy(false);
 
-    if (error) return setError(error.message);
+    if (authError) return setError(authError.message);
 
     if (!isAdminUser(data.user)) {
       await supabase.auth.signOut();

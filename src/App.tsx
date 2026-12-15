@@ -27,14 +27,13 @@ function Toast() {
 }
 
 const AUTH_PATHS = ["/login", "/register"];
-const ADMIN_PATHS = ["/admin", "/admin/login"];
 
 function isAuthPath(pathname: string) {
   return AUTH_PATHS.includes(pathname);
 }
 
 function isAdminPath(pathname: string) {
-  return ADMIN_PATHS.includes(pathname) || pathname.startsWith("/admin/");
+  return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 
 function AuthGate() {
@@ -79,7 +78,6 @@ function UserShell() {
   const location = useLocation();
   const { user } = useApp();
   const isAuthPage = isAuthPath(location.pathname);
-
   const showNavbar = user || !isAuthPage;
 
   return (

@@ -1506,7 +1506,6 @@ textarea {
   flex-direction: column;
 }
 
-/* Toast sits above the dark admin navbar (which uses z-index: 60). */
 .admin-shell .toast {
   z-index: 120;
 }
@@ -1514,10 +1513,6 @@ textarea {
 /* =========================================================
    ADMIN LOGIN
    ========================================================= */
-/* Distinct visual identity: reuse the shared .auth-* styles
-   but darken the hero badge, top border, and submit button so
-   the admin surface is clearly separated from the user app. */
-
 .auth-card.admin-login {
   border-top: 4px solid var(--blue-950);
 }
@@ -1558,9 +1553,6 @@ textarea {
 /* =========================================================
    ADMIN HEADER BUTTON POLISH
    ========================================================= */
-/* "↻ Refresh" sits next to "Sign out" on the dark admin navbar;
-   .btn-ghost is light by default, so invert it for this bar. */
-
 .admin-nav-actions .btn-ghost {
   background: rgba(255, 255, 255, 0.08);
   color: var(--white);

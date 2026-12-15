@@ -11,7 +11,9 @@ interface AdminUser {
   is_admin?: boolean;
 }
 
-function isAdminUser(user: { email?: string; user_metadata?: Record<string, unknown> } | null | undefined) {
+function isAdminUser(
+  user: { email?: string; user_metadata?: Record<string, unknown> } | null | undefined
+) {
   if (!user) return false;
   return (
     Boolean((user.user_metadata as any)?.is_admin) ||
@@ -70,7 +72,6 @@ export default function Admin() {
     if (userRows && userRows.length > 0) {
       setUsers(userRows as AdminUser[]);
     } else {
-      // Fallback: build a minimal user list from the current session + reviews
       const map = new Map<string, AdminUser>();
       if (user) {
         map.set(user.id, {
