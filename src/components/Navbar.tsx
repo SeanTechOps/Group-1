@@ -32,44 +32,71 @@ export default function Navbar() {
           <nav>
             <ul className="nav-links">
               <li>
-                <NavLink to="/explore" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+                <NavLink
+                  to="/explore"
+                  className={({ isActive }) =>
+                    `nav-link ${isActive ? "active" : ""}`
+                  }
+                >
                   Laag
                 </NavLink>
               </li>
               {user && (
                 <li>
-                  <NavLink to="/dashboard" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+                  <NavLink
+                    to="/dashboard"
+                    className={({ isActive }) =>
+                      `nav-link ${isActive ? "active" : ""}`
+                    }
+                  >
                     Map
                   </NavLink>
                 </li>
               )}
               {user && (
                 <li>
-                  <NavLink to="/saved" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+                  <NavLink
+                    to="/saved"
+                    className={({ isActive }) =>
+                      `nav-link ${isActive ? "active" : ""}`
+                    }
+                  >
                     Saved
-                    {savedIds.length > 0 && <span className="badge">{savedIds.length}</span>}
+                    {savedIds.length > 0 && (
+                      <span className="badge">{savedIds.length}</span>
+                    )}
                   </NavLink>
                 </li>
               )}
               {user && (
                 <li>
-                  <NavLink to="/profile" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
+                  <NavLink
+                    to="/profile"
+                    className={({ isActive }) =>
+                      `nav-link ${isActive ? "active" : ""}`
+                    }
+                  >
                     Profile
                   </NavLink>
                 </li>
               )}
-              <li>
-                <Link to="/admin/login" className="nav-link">
-                  Admin
-                </Link>
-              </li>
+
+              {/* Admin link ONLY for admin accounts */}
               {admin && (
-                <li>
-                  <NavLink to="/admin" className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}>
-                    Dashboard
-                  </NavLink>
-                </li>
+                <>
+                  <li>
+                    <NavLink
+                      to="/admin"
+                      className={({ isActive }) =>
+                        `nav-link ${isActive ? "active" : ""}`
+                      }
+                    >
+                      Dashboard
+                    </NavLink>
+                  </li>
+                </>
               )}
+
               <li>
                 {user ? (
                   <button
@@ -100,7 +127,10 @@ export default function Navbar() {
           <div className="confirm-box">
             <div className="confirm-icon warn">⚠️</div>
             <h3 id="signout-title">Are you sure you want to sign out?</h3>
-            <p>You will need to sign in again to access your saved places and profile.</p>
+            <p>
+              You will need to sign in again to access your saved places and
+              profile.
+            </p>
             <div className="confirm-actions">
               <button
                 className="btn btn-ghost"
