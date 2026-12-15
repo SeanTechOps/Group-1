@@ -172,18 +172,17 @@ export default function PlaceDetail() {
         ) : (
           <div className="review-list">
             {reviews.map((r) => {
-              const isMe = Boolean(
-                user &&
-                  (r.user_id === user.id ||
-                    r.author === myName ||
-                    r.author === user.email?.split("@")[0])
-              );
+              // Strictly match by user_id if present; only fall back to exact name for legacy rows
+              const isMe = user
+                ? r.user_id
+                  ? r.user_id === user.id
+                  : r.author === myName ||
+                    r.author === user.email?.split("@")[0]
+                : false;
 
               const shownAuthor = isMe ? myName : r.author;
 
-              // Use own current avatar if it's my review, otherwise use the avatar saved with their review
-              const savedReviewAvatar =
-                (r.avatar_url && r.avatar_url.trim()) || "";
+              const savedReviewAvatar = (r.avatar_url || "").trim();
 
               const avatarSrc = isMe
                 ? myAvatar.trim() || fallbackMyAvatar
