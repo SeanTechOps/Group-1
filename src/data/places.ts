@@ -9,8 +9,8 @@ export interface Place {
   emoji: string;
   image: string;
   location: string;
-  rating: number;
-  reviews: number;
+  rating?: number;
+  reviews?: number;
   description: string;
 }
 

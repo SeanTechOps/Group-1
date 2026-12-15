@@ -95,7 +95,6 @@ export default function Register() {
                 className="password-toggle"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                title={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -129,7 +128,6 @@ export default function Register() {
                 className="password-toggle"
                 onClick={() => setShowConfirmPassword((v) => !v)}
                 aria-label={showConfirmPassword ? "Hide password" : "Show password"}
-                title={showConfirmPassword ? "Hide password" : "Show password"}
               >
                 {showConfirmPassword ? (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -150,7 +148,11 @@ export default function Register() {
 
           {error && <p className="form-error">{error}</p>}
 
-          <button className="btn btn-primary auth-submit" type="submit" disabled={busy || success}>
+          <button
+            className="btn btn-primary auth-submit"
+            type="submit"
+            disabled={busy || success}
+          >
             {busy ? "Creating account…" : "Create Account"}
           </button>
         </form>

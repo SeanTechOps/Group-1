@@ -42,7 +42,10 @@ export default function Login() {
     e.preventDefault();
     setError("");
     setBusy(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
     setBusy(false);
     if (error) return setError(error.message);
 
@@ -73,6 +76,7 @@ export default function Login() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
+              autoComplete="username"
             />
           </label>
 
@@ -85,6 +89,7 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                autoComplete="current-password"
               />
               <button
                 type="button"
@@ -112,7 +117,11 @@ export default function Login() {
 
           {error && <p className="form-error">{error}</p>}
 
-          <button className="btn btn-primary auth-submit" type="submit" disabled={busy || success}>
+          <button
+            className="btn btn-primary auth-submit"
+            type="submit"
+            disabled={busy || success}
+          >
             {busy ? "Logging in…" : "🚀 Log In"}
           </button>
         </form>
