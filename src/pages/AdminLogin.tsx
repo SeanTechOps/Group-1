@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 
 export const ADMIN_EMAILS = [
-  "seanyves138@gmail.com",
   "suroyxadmin@gmail.com",
 ];
 
