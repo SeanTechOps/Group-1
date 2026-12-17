@@ -80,6 +80,7 @@ export default function Admin() {
   const [placeToDelete, setPlaceToDelete] = useState<Place | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const didInitialLoad = useRef(false);
 
   const isAdmin = isAdminUser(user);
 
@@ -145,7 +146,10 @@ export default function Admin() {
       navigate("/admin/login", { replace: true });
       return;
     }
-    if (isAdmin) fetchAdminData(true);
+    if (isAdmin && !didInitialLoad.current) {
+      didInitialLoad.current = true;
+      fetchAdminData(true);
+    }
   }, [loading, user, isAdmin, navigate, fetchAdminData]);
 
   async function confirmDeleteReview() {
