@@ -41,6 +41,7 @@ function AuthGate() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Only force-redirect on SIGNED_OUT when the user is on a protected page.
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (
@@ -57,17 +58,15 @@ function AuthGate() {
   useEffect(() => {
     if (loading) return;
 
+    // Block unauthenticated users from protected pages.
+    // Do NOT redirect signed-in users away from /login or /register —
+    // Login/Register own that navigation so their success modal can show first.
     if (
       !user &&
       !isAuthPath(location.pathname) &&
       !isAdminPath(location.pathname)
     ) {
       navigate("/login", { replace: true });
-      return;
-    }
-
-    if (user && isAuthPath(location.pathname)) {
-      navigate("/dashboard", { replace: true });
     }
   }, [user, loading, location.pathname, navigate]);
 
@@ -113,13 +112,8 @@ export default function App() {
       <AppProvider>
         <AuthGate />
         <Routes>
-          {/* Dedicated admin login — no main navbar or user footer */}
           <Route path="/admin/login" element={<AdminLogin />} />
-
-          {/* Admin dashboard — protected inside Admin.tsx, redirects to /admin/login if not admin */}
           <Route path="/admin" element={<Admin />} />
-
-          {/* Everything else uses the main app shell */}
           <Route path="*" element={<UserShell />} />
         </Routes>
       </AppProvider>
