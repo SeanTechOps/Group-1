@@ -2,6 +2,33 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../lib/supabaseClient";
 
+function playSuccessChime() {
+  try {
+    const AudioCtx =
+      window.AudioContext || (window as any).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [523.25, 659.25];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + idx * 0.13;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.08, start + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.24);
+    });
+    setTimeout(() => ctx.close(), 600);
+  } catch {
+    /* ignore */
+  }
+}
+
 export default function Register() {
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
@@ -28,7 +55,7 @@ export default function Register() {
 
     setBusy(true);
     const { data, error } = await supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
       options: { data: { full_name: fullName } },
     });
@@ -36,6 +63,7 @@ export default function Register() {
 
     if (error) return setError(error.message);
 
+    playSuccessChime();
     if ("vibrate" in navigator) navigator.vibrate(60);
     setSuccess(true);
 
@@ -45,7 +73,7 @@ export default function Register() {
       } else {
         navigate("/login");
       }
-    }, 1100);
+    }, 1200);
   }
 
   return (
@@ -168,7 +196,7 @@ export default function Register() {
         <div className="confirm-overlay" role="alertdialog" aria-modal="true">
           <div className="confirm-box">
             <div className="confirm-icon success">✓</div>
-            <h3>Account created successfully!</h3>
+            <h3>Successfully Registered!</h3>
             <p>Welcome to SuroyX — redirecting you now…</p>
           </div>
         </div>

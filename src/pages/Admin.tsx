@@ -63,6 +63,7 @@ export default function Admin() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
 
   const [reviewToDelete, setReviewToDelete] = useState<{
     id: string;
@@ -82,7 +83,6 @@ export default function Admin() {
 
   const isAdmin = isAdminUser(user);
 
-  // Only show the loading screen on first mount — not during post-action refreshes.
   const fetchAdminData = useCallback(
     async (showLoader = false) => {
       if (showLoader) setFetching(true);
@@ -168,7 +168,10 @@ export default function Admin() {
     await supabase.auth.signOut();
     setSigningOut(false);
     setConfirmSignOut(false);
-    navigate("/admin/login", { replace: true });
+    setSignedOut(true);
+    setTimeout(() => {
+      navigate("/admin/login", { replace: true });
+    }, 1100);
   }
 
   function openAddPlace() {
@@ -864,6 +867,17 @@ export default function Admin() {
                 {signingOut ? "Signing out…" : "Yes, sign out"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Signed Out Modal */}
+      {signedOut && (
+        <div className="confirm-overlay" role="alertdialog" aria-modal="true">
+          <div className="confirm-box">
+            <div className="confirm-icon success">✓</div>
+            <h3>You have been signed out</h3>
+            <p>See you again soon on SuroyX!</p>
           </div>
         </div>
       )}

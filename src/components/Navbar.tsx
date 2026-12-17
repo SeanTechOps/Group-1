@@ -8,13 +8,17 @@ export default function Navbar() {
   const navigate = useNavigate();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [signedOut, setSignedOut] = useState(false);
 
   async function signOutNow() {
     setSigningOut(true);
     await supabase.auth.signOut();
     setSigningOut(false);
     setConfirmSignOut(false);
-    navigate("/login", { replace: true });
+    setSignedOut(true);
+    setTimeout(() => {
+      navigate("/login", { replace: true });
+    }, 1100);
   }
 
   return (
@@ -98,15 +102,10 @@ export default function Navbar() {
       </header>
 
       {confirmSignOut && (
-        <div
-          className="confirm-overlay"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="signout-title"
-        >
+        <div className="confirm-overlay" role="dialog" aria-modal="true">
           <div className="confirm-box">
             <div className="confirm-icon warn">⚠️</div>
-            <h3 id="signout-title">Are you sure you want to sign out?</h3>
+            <h3>Are you sure you want to sign out?</h3>
             <p>
               You will need to sign in again to access your saved places and
               profile.
@@ -127,6 +126,16 @@ export default function Navbar() {
                 {signingOut ? "Signing out…" : "Yes, sign out"}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {signedOut && (
+        <div className="confirm-overlay" role="alertdialog" aria-modal="true">
+          <div className="confirm-box">
+            <div className="confirm-icon success">✓</div>
+            <h3>You have been signed out</h3>
+            <p>See you again soon on SuroyX!</p>
           </div>
         </div>
       )}
